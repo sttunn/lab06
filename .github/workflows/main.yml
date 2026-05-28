@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: sudo apt-get update && sudo apt-get install -y cmake g++ rpm
+
+    - name: Configure
+      run: cmake -S. -B_build -DCMAKE_INSTALL_PREFIX=_install
+
+    - name: Build
+      run: cmake --build _build
+
+    - name: Install
+      run: cmake --build _build --target install
+
+    - name: Package (TGZ, DEB)
+      run: |
+        cd _build
+        cpack -G "TGZ;DEB"
+        ls -la *.tar.gz *.deb
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: packages
+        path: |
+          _build/*.tar.gz
+          _build/*.deb
